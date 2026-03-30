@@ -4,6 +4,7 @@ export interface ImageData {
   id: string
   filename: string
   url: string
+  originalUrl: string
   created_at: string
 }
 
@@ -26,6 +27,7 @@ export interface TransformationParams {
   flip_vertical?: boolean
   resize?: [number, number]
   normalize?: boolean
+  contrast_stretch?: boolean
   histogram_equalization?: boolean
   channel_split?: string
 }
@@ -59,6 +61,9 @@ class APIService {
     if (imageData.data && imageData.data.startsWith("data:image")) {
       return imageData.data
     }
+    if (imageData.edited_data && imageData.edited_data.startsWith("data:image")) {
+      return imageData.edited_data
+    }
     if (imageData.url && imageData.url.startsWith("http")) {
       return imageData.url
     }
@@ -67,6 +72,17 @@ class APIService {
     }
     const imageId = imageData.id || imageData.filename
     return `${API_BASE_URL}/images/${imageId}`
+  }
+
+  private constructOriginalImageUrl(imageData: any): string {
+    if (imageData.original_data && imageData.original_data.startsWith("data:image")) {
+      return imageData.original_data
+    }
+    if (imageData.originalUrl && imageData.originalUrl.startsWith("data:image")) {
+      return imageData.originalUrl
+    }
+    const imageId = imageData.id || imageData.filename
+    return `${API_BASE_URL}/images/${imageId}/original`
   }
 
   private normalizeImageData(data: any): ImageData {
@@ -85,6 +101,7 @@ class APIService {
       id: imageId || "unknown",
       filename: filename,
       url: this.constructImageUrl(data),
+      originalUrl: this.constructOriginalImageUrl(data),
       created_at: data.created_at || new Date().toISOString(),
     }
   }
@@ -217,6 +234,8 @@ class APIService {
         normalized.flip_horizontal = true
       } else if (key === "flip_vertical" && value) {
         normalized.flip_vertical = true
+      } else if (key === "contrast_stretch" && value) {
+        normalized.contrast_stretch = true
       } else if (value !== false) {
         normalized[key] = value
       }

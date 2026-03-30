@@ -362,6 +362,11 @@ export function TransformationControls({ onTransform, isLoading = false }: Trans
         <Section title="Advanced" id="advanced">
           <div className="space-y-4">
             <ToggleButton
+              label={params.contrast_stretch ? "Contrast Stretch: ON" : "Contrast Stretch: OFF"}
+              checked={params.contrast_stretch || false}
+              onChange={(checked) => handleToggle("contrast_stretch", checked)}
+            />
+            <ToggleButton
               label={params.histogram_equalization ? "Histogram EQ: ON" : "Histogram EQ: OFF"}
               checked={params.histogram_equalization || false}
               onChange={(checked) => handleToggle("histogram_equalization", checked)}

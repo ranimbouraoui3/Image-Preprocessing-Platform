@@ -214,7 +214,7 @@ export default function EditorPage() {
                     style={{ minHeight: "400px" }}
                   >
                     <img
-                      src={showOriginal ? image.url : editorState.imageUrl || image.url}
+                      src={showOriginal ? image.originalUrl : editorState.imageUrl || image.url}
                       alt={showOriginal ? "Original" : "Edited"}
                       className="max-w-full max-h-full object-contain rounded"
                     />
@@ -322,7 +322,7 @@ export default function EditorPage() {
                 </div>
                 <div className="p-4 flex items-center justify-center bg-background" style={{ minHeight: "500px" }}>
                   <img
-                    src={image.url || "/placeholder.svg"}
+                    src={image.originalUrl || "/placeholder.svg"}
                     alt="Original"
                     className="max-w-full max-h-full object-contain rounded"
                   />

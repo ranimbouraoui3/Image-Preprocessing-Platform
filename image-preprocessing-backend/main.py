@@ -53,16 +53,18 @@ async def upload_image(file: UploadFile = File(...)):
         image_id = str(uuid.uuid4())
         images_store[image_id] = {
             "original": image.copy(),
-            "image": image.copy(),
+            "edited": image.copy(),
             "filename": file.filename,
             "created_at": datetime.now().isoformat(),
-            "size": image.size,
+            "original_size": image.size,
+            "edited_size": image.size,
             "history": []
         }
         return {
             "id": image_id,
             "filename": file.filename,
-            "data": image_to_base64(image),
+            "original_data": image_to_base64(images_store[image_id]["original"]),
+            "edited_data": image_to_base64(images_store[image_id]["edited"]),
             "size": image.size,
             "created_at": images_store[image_id]["created_at"]
         }
@@ -76,8 +78,9 @@ async def list_images():
         images.append({
             "id": image_id,
             "filename": img_data["filename"],
-            "data": image_to_base64(img_data["image"]),
-            "size": img_data["size"],
+            "original_data": image_to_base64(img_data["original"]),
+            "edited_data": image_to_base64(img_data["edited"]),
+            "size": img_data["edited_size"],
             "created_at": img_data["created_at"]
         })
     return {"images": images}
@@ -90,8 +93,9 @@ async def get_image(image_id: str):
     return {
         "id": image_id,
         "filename": img_data["filename"],
-        "data": image_to_base64(img_data["image"]),
-        "size": img_data["size"],
+        "original_data": image_to_base64(img_data["original"]),
+        "edited_data": image_to_base64(img_data["edited"]),
+        "size": img_data["edited_size"],
         "created_at": img_data["created_at"]
     }
 
@@ -110,7 +114,7 @@ async def preview_transform(image_id: str, transformations: dict):
     if image_id not in images_store:
         raise HTTPException(status_code=404, detail="Image not found")
 
-    image = images_store[image_id]["original"].copy()
+    image = images_store[image_id]["edited"].copy()
     applied_params = {}
 
     # ----------------- Transformations -----------------
@@ -182,6 +186,23 @@ async def preview_transform(image_id: str, transformations: dict):
         image = Image.fromarray(arr)
         applied_params["normalize"] = True
 
+    # Contrast Stretching (Étirement)
+    if transformations.get("contrast_stretch"):
+        arr = np.array(image)
+        if len(arr.shape) == 3:
+            # Pour chaque canal RGB
+            for i in range(arr.shape[2]):
+                ch = arr[:, :, i]
+                p2, p98 = np.percentile(ch, (2, 98))
+                ch_stretched = np.clip((ch - p2) * 255.0 / (p98 - p2), 0, 255)
+                arr[:, :, i] = ch_stretched.astype(np.uint8)
+        else:
+            # Pour grayscale
+            p2, p98 = np.percentile(arr, (2, 98))
+            arr = np.clip((arr - p2) * 255.0 / (p98 - p2), 0, 255).astype(np.uint8)
+        image = Image.fromarray(arr)
+        applied_params["contrast_stretch"] = True
+
     # Histogram Equalization
     if transformations.get("histogram_equalization"):
         if image.mode != "RGB":
@@ -227,10 +248,10 @@ async def transform_image(image_id: str, transformations: dict):
     preview_response = await preview_transform(image_id, transformations)
     image_base64 = preview_response["data"]
 
-    # Save transformed image
+    # Save transformed image in EDITED only
     image = Image.open(io.BytesIO(base64.b64decode(image_base64.split(",")[1])))
-    images_store[image_id]["image"] = image
-    images_store[image_id]["size"] = image.size
+    images_store[image_id]["edited"] = image
+    images_store[image_id]["edited_size"] = image.size
 
     # Save history
     images_store[image_id]["history"].append({
@@ -263,7 +284,7 @@ async def get_both_histograms(image_id: str):
         raise HTTPException(status_code=404, detail="Image not found")
     return {
         "original": calculate_histogram(images_store[image_id]["original"]),
-        "processed": calculate_histogram(images_store[image_id]["image"])
+        "processed": calculate_histogram(images_store[image_id]["edited"])
     }
 
 # ----------------------
