@@ -4,6 +4,7 @@ This repository contains a full-stack project for **image editing, transformatio
 
 ## Table of Contents
 
+- [Demo](#demo)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -13,6 +14,13 @@ This repository contains a full-stack project for **image editing, transformatio
 - [Usage](#usage)
 - [Environment Variables](#environment-variables)
 - [Notes](#notes)
+
+---
+## Demo
+
+▶️ [Watch Demo Video](https://youtu.be/AmRpSaKIIP4)
+
+> This demo showcases core functionalities including real-time filtering, histogram analysis, and undo/redo workflows. Additional features including video processing are currently in development.
 
 ---
 
